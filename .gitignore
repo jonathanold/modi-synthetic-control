@@ -1,0 +1,19 @@
+# Downloaded and rebuilt data.  01_getdata.do fetches the raw files and
+# 02_build.do rebuilds the panels, so neither belongs in the repository.
+data/raw/*
+!data/raw/.gitkeep
+data/*.dta
+
+# Estimation output.  03_estimate.do writes these; they are large and derived.
+output/gaps/*
+!output/gaps/.gitkeep
+output/logs/*
+!output/logs/.gitkeep
+
+# Figures are committed so the repository can be read without running anything.
+
+# Stata and macOS litter
+*.log
+*.smcl
+!code/*.do
+.DS_Store
