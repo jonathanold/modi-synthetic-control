@@ -1,9 +1,10 @@
 ********************************************************************************
-* 04_results.do -- every figure and every number the post reports.
+* 04_numbers.do -- every number the post reports, checked against the post.
 *
-* Reads the estimates 03_estimate.do saved in output/gaps and writes six figures
-* to output/figures.  Nothing here re-estimates anything, so this file runs in
-* under a minute and can be re-run on its own as often as you like.
+* Reads the estimates 03_estimate.do saved in output/gaps.  Nothing here
+* re-estimates anything, so this file runs in under a minute and can be re-run
+* on its own as often as you like.  The figures are drawn separately, by
+* code/05_figures.py.
 *
 * Each number the post states is printed next to the value the post prints, and
 * the file ends with either "every number in the post reproduces" or a list of
@@ -12,16 +13,12 @@
 * tenth of a point.  That check is what stops a changed specification from
 * quietly leaving a stale number in the text.
 *
-*   Figure 1   the paper's result, rebuilt from raw PWT 11.0
-*   Figure 2   the same design on three pools of candidate countries
-*   Figure 3   what the synthetic India is made of, pool by pool
-*   Figure 4   fitting growth rates rather than income levels
-*   Figure 5   the two real-GDP concepts the Penn World Table publishes
-*   Figure 6   the 2008 date placebo, and Pakistan treated in 2014
+* The sections follow the post's six figures, and then the two claims it makes
+* with no figure attached.
 ********************************************************************************
 
 display as text _n "{hline 78}"
-display as text "04_results.do"
+display as text "04_numbers.do"
 display as text "{hline 78}"
 
 global NFAIL = 0
@@ -213,23 +210,6 @@ prermspe lvl14_e 2013
 local rm14 = r(rmspe)
 chk "pre-treatment RMSPE (USD)" `rm14' . 0 "%12.1f"
 
-local g23s : display %6.0f `g23'
-local g23s = trim("`g23s'")
-
-gapdata lvl14_e
-twoway (line actual year, lcolor(black) lwidth(medthick))                      ///
-       (line synth_ year, lcolor(cranberry) lpattern(dash) lwidth(medthick)),  ///
-    xline(2013.5, lpattern(shortdash) lcolor(gs8))                             ///
-    text(9600 2013 "Modi elected, 2014", place(w) size(small) color(gs6))      ///
-    legend(order(1 "India" 2 "Frankenstein India") ring(0) pos(11) cols(1)     ///
-           region(lstyle(none)))                                               ///
-    ytitle("Real income per capita (2021 USD)") xtitle("Year")                 ///
-    title("India and Frankenstein India", size(medium))                        ///
-    subtitle("2023 gap: `g23s' dollars per person")                            ///
-    graphregion(color(white)) plotregion(lstyle(none))
-graph export "$figures/fig1_headline.png", replace width(2000)
-display as result "  wrote $figures/fig1_headline.png"
-
 ********************************************************************************
 display as text _n "{hline 78}"
 display as text "FIGURE 2 -- widening the pool of candidate countries"
@@ -257,36 +237,7 @@ foreach s of local stubs {
     prermspe `s' 2013
     local rm`i' = r(rmspe)
     chk "   pre-treatment RMSPE (USD, lower = better fit)" `rm`i'' . 0 "%12.1f"
-
-    local gs : display %6.0f `g'
-    local gs = trim("`gs'")
-
-    * Only the first panel carries the legend, so -graph combine- does not
-    * repeat it three times.
-    if `i' == 1 {
-        local leg legend(order(1 "India" 2 "Frankenstein India") rows(1) region(lstyle(none)))
-    }
-    else {
-        local leg legend(off)
-    }
-
-    gapdata `s'
-    twoway (line actual year, lcolor(black) lwidth(medthick))                    ///
-           (line synth_ year, lcolor(cranberry) lpattern(dash) lwidth(medthick)), ///
-        xline(2013.5, lpattern(shortdash) lcolor(gs8))                           ///
-        `leg'                                                                    ///
-        ytitle("2021 USD") xtitle("Year") ylabel(2000(2000)10000)                ///
-        title(`"`t'"', size(medsmall))                                           ///
-        subtitle("2023 gap: `gs'", size(small))                                  ///
-        graphregion(color(white)) plotregion(lstyle(none))                       ///
-        name(g`i', replace) nodraw
 }
-graph combine g1 g2 g3, rows(1) ycommon graphregion(color(white)) ///
-    title("Widening the pool of candidate countries", size(medium))
-graph export "$figures/fig2_pools.png", replace width(2400)
-graph drop g1 g2 g3
-display as result "  wrote $figures/fig2_pools.png"
-
 display as text ""
 chk "fit improves when the pool widens to 53 (RMSPE drop, USD)" `=`rm1'-`rm2'' . 0 "%12.1f"
 
@@ -324,35 +275,6 @@ local e2 = r(wt)
 getwt lvl129_e ETH
 display as text _n "  Ethiopia's weight: 14-pool " %3.0f `e1' "%, 53-pool " ///
     %3.0f `e2' "%, 129-pool " %3.0f r(wt) "%"
-
-tempfile allw
-local first = 1
-local i = 0
-foreach s in lvl14_e lvl53_e lvl129_e {
-    local ++i
-    preserve
-    wts `s'
-    gen byte pool = `i'
-    label define poollab 1 "Authors' 14" 2 "53 countries" 3 "129 countries", replace
-    label values pool poollab
-    gen double pct = 100 * weight
-    if `first' {
-        save `allw', replace
-        local first = 0
-    }
-    else {
-        append using `allw'
-        save `allw', replace
-    }
-    restore
-}
-use `allw', clear
-graph hbar (sum) pct, over(iso3code, sort(1) descending label(labsize(vsmall))) ///
-    by(pool, rows(1) note("") graphregion(color(white))                          ///
-       title("What Frankenstein India is made of", size(medium)))                ///
-    ytitle("Weight (%)") bar(1, color(navy)) graphregion(color(white))
-graph export "$figures/fig3_weights.png", replace width(2400)
-display as result "  wrote $figures/fig3_weights.png"
 
 ********************************************************************************
 display as text _n "{hline 78}"
@@ -405,27 +327,6 @@ local lf = r(mean)
 chk "identity check: growth rates rebuild India's income path" `=abs(`li'-`ind23')' 0 0.01 "%12.6f"
 chk "2023: India ahead of the growth-fitted twin (USD)"        `=`li'-`lf''    309 1    "%12.0f"
 
-twoway (line actual year, lcolor(black) lwidth(medthick))                      ///
-       (line synth_ year, lcolor(cranberry) lpattern(dash) lwidth(medthick)),  ///
-    xline(2013.5, lpattern(shortdash) lcolor(gs8)) yline(0, lcolor(gs12))      ///
-    legend(order(1 "India" 2 "Frankenstein India") rows(1) region(lstyle(none))) ///
-    ytitle("Annual growth of income per capita (%)") xtitle("Year")            ///
-    title("What the algorithm is asked to fit", size(medsmall))                ///
-    graphregion(color(white)) plotregion(lstyle(none)) name(gA, replace) nodraw
-
-twoway (line lvl_india year, lcolor(black) lwidth(medthick))                     ///
-       (line lvl_frank year, lcolor(cranberry) lpattern(dash) lwidth(medthick)), ///
-    legend(off) ytitle("2021 USD") xtitle("Year")                                ///
-    title("What those growth rates imply for income", size(medsmall))            ///
-    subtitle("both compounded forward from India's 2013 income", size(vsmall))   ///
-    graphregion(color(white)) plotregion(lstyle(none)) name(gB, replace) nodraw
-
-graph combine gA gB, rows(1) graphregion(color(white)) ///
-    title("Fitting growth rates instead of levels", size(medium))
-graph export "$figures/fig4_growth.png", replace width(2400)
-graph drop gA gB
-display as result "  wrote $figures/fig4_growth.png"
-
 ********************************************************************************
 display as text _n "{hline 78}"
 display as text "FIGURE 5 -- the two real-GDP concepts"
@@ -464,41 +365,6 @@ chk "India 2011-13 growth, expenditure-side (%)" `=100*(`e13'/`e11'-1)' 7.0 0.05
 chk "India 2013 alone, expenditure-side (%)"     `=100*(`e13'/`e12'-1)' 1.7 0.05 "%12.1f"
 chk "India 2011-13 growth, national prices (%)"  `=100*(`na13'/`na11'-1)' 9.2 0.05 "%12.1f"
 chk "India 2013 alone, national prices (%)"      `=100*(`na13'/`na12'-1)' 5.0 0.05 "%12.1f"
-
-tempfile allg
-local first = 1
-foreach s in lvl14_e lvl53_e lvl129_e lvl14_na lvl53_na lvl129_na {
-    preserve
-    gapdata `s'
-    keep year gap
-    gen byte concept = cond(strpos("`s'", "_na"), 2, 1)
-    gen byte pool = cond(strpos("`s'", "lvl14"), 1, cond(strpos("`s'", "lvl53"), 2, 3))
-    if `first' {
-        save `allg', replace
-        local first = 0
-    }
-    else {
-        append using `allg'
-        save `allg', replace
-    }
-    restore
-}
-use `allg', clear
-label define conlab 1 "Expenditure-side, chained PPPs (the paper)" ///
-                    2 "Constant national prices", replace
-label values concept conlab
-reshape wide gap, i(year concept) j(pool)
-
-twoway (line gap1 year, lcolor(navy) lwidth(medthick))                              ///
-       (line gap2 year, lcolor(orange) lpattern(dash) lwidth(medthick))             ///
-       (line gap3 year, lcolor(forest_green) lpattern(shortdash) lwidth(medthick)), ///
-    by(concept, rows(1) note("") graphregion(color(white))                          ///
-       title("India minus Frankenstein India", size(medium)))                       ///
-    xline(2013.5, lpattern(shortdash) lcolor(gs8)) yline(0, lcolor(gs10))           ///
-    legend(order(1 "Authors' 14" 2 "53 countries" 3 "129 countries") rows(1))       ///
-    ytitle("2021 USD") xtitle("Year") graphregion(color(white))
-graph export "$figures/fig5_concepts.png", replace width(2400)
-display as result "  wrote $figures/fig5_concepts.png"
 
 ********************************************************************************
 display as text _n "{hline 78}"
@@ -550,33 +416,6 @@ chk "Pakistan's 2023 gap, 53-country pool (USD)"  `gp'          -1313 1   "%12.0
 chk "   as a share of Pakistan's 2023 income (%)" `=100*`gp'/`yp''  -24 0.5 "%12.0f"
 chk "   India's, for comparison (%)"              `sh23'           -11 0.5 "%12.0f"
 showrecipe pak53_e
-
-gapdata pl08_e
-twoway (line actual year, lcolor(black) lwidth(medthick))                       ///
-       (line synth_ year, lcolor(cranberry) lpattern(dash) lwidth(medthick)),   ///
-    xline(2007.5, lpattern(shortdash) lcolor(gs8))                              ///
-    xline(2013.5, lpattern(dot) lcolor(gs8))                                    ///
-    legend(order(1 "India" 2 "Synthetic India") rows(1) region(lstyle(none)))   ///
-    ytitle("2021 USD") xtitle("Year")                                           ///
-    title("India, pretending Modi arrived in 2008", size(medsmall))             ///
-    subtitle("dotted line marks 2013, still before Modi", size(vsmall))         ///
-    graphregion(color(white)) plotregion(lstyle(none)) name(gA, replace) nodraw
-
-gapdata pak53_e
-twoway (line actual year, lcolor(black) lwidth(medthick))                       ///
-       (line synth_ year, lcolor(cranberry) lpattern(dash) lwidth(medthick)),   ///
-    xline(2013.5, lpattern(shortdash) lcolor(gs8))                              ///
-    legend(order(1 "Pakistan" 2 "Synthetic Pakistan") rows(1) region(lstyle(none))) ///
-    ytitle("2021 USD") xtitle("Year")                                           ///
-    title("Pakistan, treated in 2014", size(medsmall))                          ///
-    subtitle("53-country pool, India dropped from the donors", size(vsmall))    ///
-    graphregion(color(white)) plotregion(lstyle(none)) name(gB, replace) nodraw
-
-graph combine gA gB, rows(1) graphregion(color(white)) ///
-    title("The same design, applied where there is nothing to find", size(medium))
-graph export "$figures/fig6_placebos.png", replace width(2400)
-graph drop gA gB
-display as result "  wrote $figures/fig6_placebos.png"
 
 ********************************************************************************
 display as text _n "{hline 78}"

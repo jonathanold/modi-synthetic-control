@@ -14,6 +14,8 @@
 *
 * REQUIREMENTS
 *   Stata 14 or later, and the -synth- package (installed automatically below).
+*   The figures are drawn in Python (pandas and matplotlib) rather than Stata,
+*   because the post's figures are; see 05_figures.py.
 *   Total runtime is a few hours on a laptop.  Almost all of it is the two
 *   129-country runs: -synth- with the `nested' option optimises over the full
 *   predictor-weight matrix, and that cost grows quickly in the number of donors.
@@ -23,11 +25,14 @@
 *   02_build.do      checks the authors' panel against raw PWT, then builds the
 *                    three donor pools and the growth-rate panel
 *   03_estimate.do   every synthetic control the post reports (thirteen of them)
-*   04_results.do    the six figures, and every number the post states printed
-*                    next to the value the post prints
+*   04_numbers.do    every number the post states, printed next to the value
+*                    the post prints
+*   05_figures.py    the six figures, exactly as they appear in the post.  Not
+*                    run from here; after this file finishes, run
+*                        python code/05_figures.py
 *
-* 04 only reads what 03 saved, so it can be re-run on its own in under a minute
-* once the estimation has finished.
+* 04 and 05 only read what 03 saved, so either can be re-run on its own in under
+* a minute once the estimation has finished.
 ********************************************************************************
 
 clear all
@@ -63,7 +68,8 @@ log using "$logs/master.log", replace text
 do "$code/01_getdata.do"
 do "$code/02_build.do"
 do "$code/03_estimate.do"
-do "$code/04_results.do"
+do "$code/04_numbers.do"
 
 display as result _n "00_master.do complete"
+display as text    "next, for the figures:  python code/05_figures.py"
 log close

@@ -33,6 +33,12 @@ terms than India's.
 do code/00_master.do
 ```
 
+then, for the figures:
+
+```bash
+python code/05_figures.py
+```
+
 The master file downloads the data, so the first run needs a network connection. Everything else is
 self-contained.
 
@@ -41,10 +47,14 @@ self-contained.
 Stata 14 or later and the `synth` package (Abadie, Diamond and Hainmueller), which `00_master.do`
 installs from SSC if it is missing. No other user-written commands are used.
 
+The figures are drawn in Python rather than Stata, because the post's figures are, and shipping the
+script that drew them is the only way this repository can produce the figures the post shows rather
+than lookalikes. It needs `pandas` and `matplotlib` and nothing else.
+
 Runtime is a few hours on a laptop, almost all of it in the two 129-country runs: `synth` with the
 `nested` option optimises over the full predictor-weight matrix, and that cost grows quickly in the
-number of donor countries. Files 04 to 10 read what 03 saved, so any figure can be redrawn in seconds
-once the estimation has finished.
+number of donor countries. Files 04 and 05 read what 03 saved, so the numbers and the figures can be
+redrawn in seconds once the estimation has finished.
 
 ## Data
 
@@ -71,12 +81,13 @@ that check.
 | `01_getdata.do` | downloads PWT 11.0 and the authors' panel |
 | `02_build.do` | validation gate, then the three donor pools and the growth panel |
 | `03_estimate.do` | all thirteen synthetic controls the post reports |
-| `04_results.do` | the six figures, and every number the post states |
+| `04_numbers.do` | every number the post states, checked against the post |
+| `05_figures.py` | the six figures, exactly as they appear in the post |
 
 Figures are written to `output/figures/`, `synth`'s gap files to `output/gaps/`, and the full Stata
 log to `output/logs/`.
 
-`04_results.do` prints every quantity the post states next to the value the post prints, and ends with
+`04_numbers.do` prints every quantity the post states next to the value the post prints, and ends with
 either "every number in the post reproduces" or a list of mismatches:
 
 ```
